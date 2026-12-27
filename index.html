@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Through the walls: the film</title>
+<meta name="description" content="A short animated film. A half-remembered tune travels through a block of flats on a snowy night."><meta property="og:type" content="video.other"><meta property="og:title" content="Through the walls"><meta property="og:description" content="A short animated film. A half-remembered tune travels through a block of flats on a snowy night."><meta property="og:url" content="https://madebyicelandapps.github.io/through-the-walls/"><meta property="og:image" content="https://madebyicelandapps.github.io/through-the-walls/cover.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="A real-time 3D animated short, just under four minutes, with its own score. A half-remembered tune travels as a line of light through a block of flats on a snowy night. Each neighbour changes a note, and by morning it is whole again. Play it with sound, upright or sideways.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07060f">
+<style>
+@font-face { font-family: Gloock; src: url(./font/gloock.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Literata; src: url(./font/literata.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+:root { color-scheme: dark; --ink: #07060f; --paper: #fff0d2; --dim: #c5b8c9; --lamp: #ffca6b; --line: rgb(255 240 210 / .28); --safe-b: env(safe-area-inset-bottom, 0px); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--ink); color: var(--paper); font: 500 17px/1.45 Literata, Georgia, serif; overflow: hidden; }
+#stage { position: fixed; inset: 0; height: 100dvh; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .9s; }
+.ready canvas { opacity: 1; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; min-width: 44px; min-height: 44px; border-radius: 4px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+
+#open { position: absolute; left: 0; right: 0; bottom: 0; padding: 7rem 1.5rem calc(2.4rem + var(--safe-b)); display: grid; justify-items: center; gap: .9rem; text-align: center; background: linear-gradient(transparent, rgb(7 6 15 / .86) 46%); transition: opacity .5s; }
+#open h1 { font: 400 clamp(2.4rem, 9vw, 4.4rem)/1 Gloock, Georgia, serif; text-wrap: balance; }
+.ready #open h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#open p { color: var(--dim); max-width: 34ch; text-wrap: balance; }
+#play { background: var(--lamp); color: #1c1024; min-height: 54px; padding: 0 2rem; font-size: 1.15rem; }
+#play:hover { background: #ffd98f; }
+#play[hidden], [hidden] { display: none !important; }
+.text { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .3em; color: var(--dim); padding: 0 .75rem; }
+.text:hover { color: var(--paper); }
+#load { width: min(240px, 60vw); height: 3px; background: var(--line); } #load i { display: block; height: 100%; width: 100%; background: var(--lamp); transform-origin: 0 0; transform: scaleX(0); }
+
+#words { position: absolute; left: 50%; bottom: calc(clamp(4.6rem, 11vh, 7rem) + var(--safe-b)); transform: translateX(-50%); width: min(92vw, 30em); text-align: center; font-size: clamp(1.2rem, .9rem + 1.3vw, 1.85rem); line-height: 1.32; text-wrap: balance; pointer-events: none; opacity: 0; transition: opacity .35s; text-shadow: 0 0 .5em rgb(7 6 15 / .95), 0 0 .16em rgb(7 6 15 / .95), 0 .06em .1em rgb(7 6 15 / .9); }
+#words.on { opacity: 1; }
+
+#bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: .35rem; padding: 1.6rem max(.75rem, env(safe-area-inset-right, 0px)) calc(.5rem + var(--safe-b)) max(.75rem, env(safe-area-inset-left, 0px)); background: linear-gradient(transparent, rgb(7 6 15 / .8)); transition: opacity .3s; }
+#bar.away { opacity: 0; } #bar.away:not(:focus-within) { pointer-events: none; } #bar:focus-within { opacity: 1; }
+#bar svg { width: 22px; height: 22px; display: block; margin: auto; fill: currentColor; } #bar output { font-variant-numeric: tabular-nums; font-size: .95rem; color: var(--dim); white-space: nowrap; padding: 0 .4rem; }
+#seek { flex: 1; min-width: 0; height: 44px; margin: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; --at: 0%; }
+#seek::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(90deg, var(--lamp) var(--at), var(--line) var(--at)); } #seek::-moz-range-track { height: 3px; background: linear-gradient(90deg, var(--lamp) var(--at), var(--line) var(--at)); }
+#seek::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7.5px; border-radius: 50%; background: var(--lamp); } #seek::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--lamp); }
+
+dialog { margin: auto; width: min(92vw, 33rem); max-height: 84dvh; overflow: auto; background: #17112a; color: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 1.5rem; font-size: 1rem; } dialog::backdrop { background: rgb(7 6 15 / .7); }
+dialog h2 { font: 400 1.7rem/1.1 Gloock, Georgia, serif; margin-bottom: .9rem; } dialog p, dialog li { color: #e3d8dd; } dialog p + p, dialog ul { margin-top: .75rem; } dialog ul { padding-left: 1.1rem; } dialog li + li { margin-top: .35rem; } dialog a { color: var(--lamp); } dialog form { margin-top: 1.1rem; } dialog form button { border: 1px solid var(--line); padding: 0 1.2rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.min.js"}}</script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="film" role="img" aria-label="An animated film: a block of flats at night in the snow, cut open so every room can be seen, with a line of light travelling from flat to flat"></canvas>
+  <div id="words" aria-live="polite"></div>
+  <section id="open">
+    <h1>Through the walls</h1>
+    <p id="note">A tune, passed between neighbours in one night. Three minutes and 49 seconds, best with sound.</p>
+    <div id="load" role="progressbar" aria-label="Loading the film" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <button id="play" type="button" hidden>Play the film</button>
+    <button id="more" type="button" class="text" hidden>Credits</button>
+  </section>
+  <div id="bar" hidden>
+    <button id="toggle" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the film">
+    <output id="clock">0:00</output>
+    <button id="mute" type="button" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z"/><path d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  </div>
+</main>
+<dialog id="credits" aria-labelledby="ct">
+  <h2 id="ct">Credits</h2>
+  <p>Story, design, animation and score made with code for this page. Every frame is drawn live in 3D.</p>
+  <ul>
+    <li>Piano: <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano</a> by Alexander Holm, CC BY 3.0, mixed and re-pitched</li>
+    <li>Whistle, voices, strings, accordion, celesta and the rest: FluidR3 GM by Frank Wen, via <a href="https://github.com/gleitz/midi-js-soundfonts" target="_blank" rel="noopener">MIDI.js Soundfonts</a>, CC BY 3.0, mixed and re-pitched</li>
+    <li>Lettering: Gloock and Literata, SIL Open Font License</li>
+    <li>3D library: three.js, MIT licence</li>
+    <li>Coastlines: Natural Earth, public domain</li>
+  </ul>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<audio id="score" src="./score.mp3" preload="auto"></audio>
+<script type="module">
+const $ = id => document.getElementById(id), stage = $('stage'), audio = $('score'), root = document.documentElement;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, phone = matchMedia('(pointer: coarse)').matches, ICON = { pause: 'M6 4h4v16H6zM14 4h4v16h-4z', play: 'M6 4l14 8-14 8z' };
+let film, BAR = 1.875, END = 122, LINES = [], playing = false, started = false, sec = 0, last = 0, noSound = false, line = -1, idle = 0, real = 0, pend = 0;
+const POSTER = 9.4, step = k => { $('load').firstElementChild.style.transform = `scaleX(${k})`; $('load').setAttribute('aria-valuenow', Math.round(k * 100)); };
+const fail = m => { $('load').hidden = true; $('play').hidden = true; $('note').textContent = m; };
+const next = () => new Promise(r => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); });
+
+function fit() { film?.size(stage.clientWidth, stage.clientHeight, devicePixelRatio || 1); }
+function say(t) { let i = -1; if (started) for (let k = 0; k < LINES.length; k++) if (t >= LINES[k][0] && t < LINES[k][1]) i = k; if (i === line) return; line = i; const w = $('words'); if (i < 0) return w.classList.remove('on'); w.textContent = LINES[i][2]; w.classList.add('on'); }
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function hud() { const k = sec / (END * BAR); $('seek').value = k * 1000; $('seek').style.setProperty('--at', k * 100 + '%'); $('seek').setAttribute('aria-valuetext', mmss(sec)); $('clock').textContent = mmss(sec); }
+function face() { $('toggle').setAttribute('aria-label', playing ? 'Pause' : 'Play'); $('toggle').querySelector('path').setAttribute('d', ICON[playing ? 'pause' : 'play']); }
+function wake(ms = 2600) { $('bar').classList.remove('away'); idle = performance.now() + ms; }
+
+function play(from) {
+  if (from !== undefined) sec = from; started = playing = true; noSound = false; $('open').hidden = true; $('bar').hidden = false; film.lit = 0; try { audio.currentTime = Math.min(sec, 228); } catch {}
+  audio.play().catch(() => { noSound = true; }); last = performance.now(); face(); wake(); if (document.activeElement === $('play')) $('toggle').focus({ preventScroll: true });
+}
+function pause() { playing = false; audio.pause(); face(); wake(1e9); }
+function finish() { playing = false; started = false; audio.pause(); sec = END * BAR - .05; $('open').hidden = false; $('bar').hidden = true; $('note').textContent = 'Thank you for listening.'; $('play').textContent = 'Play it again'; }
+function go(s) { sec = Math.max(0, Math.min(END * BAR - .2, s)); try { audio.currentTime = sec; } catch {} hud(); }
+
+// Keep the picture on the music. If the phone struggles, drop resolution before dropping frames.
+let slow = 0, seen = 0;
+function frame(now) {
+  requestAnimationFrame(frame); if (!film || document.hidden) { last = now; return; } const dt = Math.min(.1, (now - last) / 1000); last = now; real += calm ? 0 : dt;
+  if (playing) { sec += dt; if (!noSound && !audio.paused && audio.currentTime > 0) { const d = audio.currentTime - sec; sec += Math.abs(d) > .18 ? d : d * .06; } if (sec >= END * BAR - .05) finish();
+    if (dt < .1) { seen++; slow += dt; } if (seen === 45) { const a = slow / seen; if (a > .024 && film.want > .5) { film.want = Math.max(.5, film.want * .86); fit(); } seen = slow = 0; } if (now > idle) $('bar').classList.add('away'); hud(); }
+  const live = playing || started || !calm || pend; if (!live) return; pend = 0; film.render(started || sec > 200 ? sec / BAR : POSTER, real); say(sec / BAR);
+}
+
+async function begin(state) {
+  try {
+    if (!document.createElement('canvas').getContext('webgl2')) return fail('This film is drawn live in 3D and needs WebGL 2, which this browser has switched off. A recent Safari, Chrome, Edge or Firefox will play it.');
+    step(.08); const [{ Film, WARM }, S] = await Promise.all([import('./film.js'), import('./story.js')]); BAR = S.BAR; END = S.END; LINES = S.LINES; step(.3); await next();
+    const f = new Film($('film'), { calm, low: phone }); f.lit = 1; f.still = 1; f.size(320, 200, 1); step(.42); await next(); for (let i = 0; i < WARM.length; i++) { f.render(WARM[i], 0); step(.42 + .56 * (i + 1) / WARM.length); await next(); }
+    f.still = 0; film = f; fit(); f.render(POSTER, 0); root.classList.add('ready'); $('load').hidden = true; $('play').hidden = $('more').hidden = false; window.film = f; last = performance.now(); pend = 1;
+    if (state && state.sec > 0) { sec = state.sec; started = true; f.lit = 1; $('open').hidden = true; $('bar').hidden = false; face(); hud(); wake(1e9); try { audio.currentTime = sec; } catch {} }
+    requestAnimationFrame(frame);
+  } catch (e) { console.error(e); fail('The film did not load. Reload the page to try again.'); }
+}
+$('play').onclick = () => play(0); $('toggle').onclick = () => playing ? pause() : play(); $('more').onclick = () => $('credits').showModal();
+$('mute').onclick = () => { audio.muted = !audio.muted; $('mute').setAttribute('aria-pressed', audio.muted); $('mute').setAttribute('aria-label', audio.muted ? 'Unmute' : 'Mute'); $('mute').style.opacity = audio.muted ? .45 : 1; wake(); };
+$('seek').oninput = e => { go(e.target.value / 1000 * END * BAR); wake(); };
+$('film').onclick = () => { if (!started) return; $('bar').classList.contains('away') || !playing ? (playing ? wake() : play()) : pause(); };
+stage.onpointermove = e => { if (started && playing && e.pointerType === 'mouse') wake(); };
+addEventListener('keydown', e => { if (!film || $('credits').open || !started) return; const t = e.target.tagName; if (e.key === ' ' && t !== 'BUTTON') { e.preventDefault(); playing ? pause() : play(); } else if (t !== 'INPUT' && e.key === 'ArrowRight') { go(sec + 5); wake(); } else if (t !== 'INPUT' && e.key === 'ArrowLeft') { go(sec - 5); wake(); } else if (e.key === 'm') $('mute').click(); });
+addEventListener('resize', () => { fit(); pend = 1; }); document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); }); $('film').addEventListener('webglcontextlost', e => { e.preventDefault(); if (playing) pause(); $('open').hidden = false; $('bar').hidden = true; root.classList.remove('ready'); fail('The phone or computer took the graphics memory back. Reload the page to carry on.'); });
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ sec: started ? sec : 0 })); hot?.ready ? hot.ready(begin) : begin();
+</script>
+</body>
+</html>
